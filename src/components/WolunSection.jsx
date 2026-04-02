@@ -51,7 +51,7 @@ export default function WolunSection({ wolunList, selectedYear, currentYear, cur
         }}
       >
         <div style={{ display: 'flex', gap: 6, minWidth: 'max-content', padding: '0 4px' }}>
-          {wolunList.map((item, i) => {
+          {[...wolunList].reverse().map((item, i) => {
             const isCurrent = displayYear === currentYear && item.month === currentMonth;
 
             return (

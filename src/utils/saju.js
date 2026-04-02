@@ -286,7 +286,9 @@ export function calcSeun(fromYear, toYear) {
 // ─── 월운 계산 ────────────────────────────────────────────────
 
 // 1~12월의 월지 순서 (인월=1월 기준)
-const SOLAR_MONTH_JI = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 1];
+// 양력 월 → 지지: 1월=축(1), 2월=인(2), ..., 12월=자(0)
+// 소한이 1월 초에 있어 1월은 축월, 입춘이 2월 초여서 2월은 인월
+const SOLAR_MONTH_JI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
 
 export function calcWolun(year) {
   const yearGan = ((year - 4) % 10 + 10) % 10;

@@ -55,7 +55,7 @@ export default function SeunSection({ seunList, currentYear, dayGan, onSelectSeu
       >
         {/* 년도 행 */}
         <div style={{ display: 'flex', gap: 8, minWidth: 'max-content', padding: '0 4px' }}>
-          {seunList.map((item, i) => {
+          {[...seunList].reverse().map((item, i) => {
             const age = item.year - birthYear + 1;
             const isCurrent = item.year === currentYear;
             const isSelected = item.year === selectedYear;

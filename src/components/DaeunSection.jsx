@@ -31,7 +31,8 @@ export default function DaeunSection({ daeunData, currentAge, birthYear, dayGan,
         }}
       >
         <div style={{ display: 'flex', gap: 8, minWidth: 'max-content', padding: '0 4px' }}>
-          {daeunList.map((daeun, i) => {
+          {[...daeunList].reverse().map((daeun, revI) => {
+            const i = daeunList.length - 1 - revI;
             const age = daeun.startAge;
             const isCurrent = currentAge >= age && (i === daeunList.length - 1 || currentAge < daeunList[i + 1].startAge);
             const isSelected = selectedIdx === i;
