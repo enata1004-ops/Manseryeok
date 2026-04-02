@@ -1,4 +1,4 @@
-import { getJeolgiList } from '../data/jeolgi.js';
+import { getJeolgiList, getMonthBranchIndex, JEOLGI_DATA } from '../data/jeolgi.js';
 import {
   CHEONGAN, CHEONGAN_KR, JIJI, JIJI_KR,
   CHEONGAN_OHAENG, CHEONGAN_EUMYANG,
@@ -26,30 +26,28 @@ function toAbsMinutes(year, month, day, hour, minute) {
 }
 
 // ─── 절기 기반 월지 계산 ──────────────────────────────────────
-
-// 절기 index → 해당 월지 index
-// 소한(0)→축(1), 입춘(1)→인(2), 경칩(2)→묘(3), 청명(3)→진(4),
-// 입하(4)→사(5), 망종(5)→오(6), 소서(6)→미(7), 입추(7)→신(8),
-// 백로(8)→유(9), 한로(9)→술(10), 입동(10)→해(11), 대설(11)→자(0)
-const JEOLGI_TO_MONTH_JI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
+// getMonthBranchIndex: 정밀 lookup table 기반 (1900~2050)
 
 function getMonthJiji(year, month, day, hour, minute) {
+  // 1차: 정밀 lookup table 사용
+  if (JEOLGI_DATA[year]) {
+    return getMonthBranchIndex(year, month, day, hour, minute);
+  }
+
+  // 2차 fallback (범위 외 년도)
+  const JEOLGI_TO_MONTH_JI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0];
   const birthMin = toAbsMinutes(year, month, day, hour, minute);
+  let currentJi = 1;
 
-  // 이전 년도 대설 ~ 현재 년도 대설까지 순서대로 체크
-  let currentJi = 1; // 기본값: 축월 (소한 이전)
-
-  // 이전 년도 절기 확인 (대설: index 11)
   try {
     const prevList = getJeolgiList(year - 1);
     if (prevList && prevList[11]) {
       const j = prevList[11];
       const jMin = toAbsMinutes(year - 1, j.month, j.day, j.hour, j.minute);
-      if (birthMin >= jMin) currentJi = 0; // 자월
+      if (birthMin >= jMin) currentJi = 0;
     }
   } catch(e) {}
 
-  // 해당 년도 절기 순차 체크
   try {
     const list = getJeolgiList(year);
     if (list) {
@@ -57,9 +55,7 @@ function getMonthJiji(year, month, day, hour, minute) {
         const j = list[i];
         if (!j) continue;
         const jMin = toAbsMinutes(year, j.month, j.day, j.hour, j.minute);
-        if (birthMin >= jMin) {
-          currentJi = JEOLGI_TO_MONTH_JI[i];
-        }
+        if (birthMin >= jMin) currentJi = JEOLGI_TO_MONTH_JI[i];
       }
     }
   } catch(e) {}
@@ -86,15 +82,30 @@ function getMonthGan(yearGanIdx, monthJiIdx) {
 function getYearPillar(year, month, day, hour, minute) {
   // 입춘(절기 index 1) 기준으로 년도 결정
   let actualYear = year;
-  try {
-    const list = getJeolgiList(year);
-    if (list && list[1]) {
-      const ipchun = list[1];
-      const ipchunMin = toAbsMinutes(year, ipchun.month, ipchun.day, ipchun.hour, ipchun.minute);
-      const birthMin = toAbsMinutes(year, month, day, hour, minute);
-      if (birthMin < ipchunMin) actualYear = year - 1;
+
+  // lookup table 우선 사용
+  const dataYear = JEOLGI_DATA[year];
+  if (dataYear && dataYear[1]) {
+    const [im, id, ih, imin] = dataYear[1]; // 입춘
+    const ipchunMin = ih * 60 + imin;
+    const birthMin = hour * 60 + minute;
+    // 같은 날이면 분 비교, 이전 날이면 작년
+    const birthDayNum = daysSince1900(year, month, day);
+    const ipchunDayNum = daysSince1900(year, im, id);
+    if (birthDayNum < ipchunDayNum || (birthDayNum === ipchunDayNum && birthMin < ipchunMin)) {
+      actualYear = year - 1;
     }
-  } catch(e) {}
+  } else {
+    try {
+      const list = getJeolgiList(year);
+      if (list && list[1]) {
+        const ipchun = list[1];
+        const ipchunMin = toAbsMinutes(year, ipchun.month, ipchun.day, ipchun.hour, ipchun.minute);
+        const birthMin = toAbsMinutes(year, month, day, hour, minute);
+        if (birthMin < ipchunMin) actualYear = year - 1;
+      }
+    } catch(e) {}
+  }
 
   const gan = ((actualYear - 4) % 10 + 10) % 10;
   const ji = ((actualYear - 4) % 12 + 12) % 12;
